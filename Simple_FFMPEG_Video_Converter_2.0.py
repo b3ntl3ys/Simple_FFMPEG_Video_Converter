@@ -153,7 +153,7 @@ example_commands = [
 ]
 
 
-current_version = "1.3.2"
+current_version = "2.0"
 simultaneous_encodes = tuple(str(count) for count in range(1, 9))
 DEFAULT_COMMAND = 'ffmpeg -i "<input>" -c:v libx264 -preset medium -crf 23 -c:a aac "<output>"'
 QUICK_PRESETS = {
