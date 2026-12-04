@@ -27,8 +27,8 @@ from PyQt5.QtWidgets import (
 
 
 DARK_STYLE = """
-    QWidget { background: #10151e; color: #e4ebf5; font-size: 13px; }
-    QLabel#title { font-size: 28px; font-weight: 700; }
+    QWidget { background: #10151e; color: #e4ebf5; }
+    QLabel#title { font-weight: 700; }
     QLabel#muted { color: #a5b5c9; }
     QGroupBox { border: 1px solid #2a3647; border-radius: 10px;
                 margin-top: 12px; padding: 12px; font-weight: 600; }
@@ -153,7 +153,7 @@ example_commands = [
 ]
 
 
-current_version = "2.0"
+current_version = "1.3.2"
 simultaneous_encodes = tuple(str(count) for count in range(1, 9))
 DEFAULT_COMMAND = 'ffmpeg -i "<input>" -c:v libx264 -preset medium -crf 23 -c:a aac "<output>"'
 QUICK_PRESETS = {
@@ -434,6 +434,7 @@ class VideoEncoder(QMainWindow):
         self.resize(1050, 720)
         self.setAcceptDrops(True)
         self.init_ui()
+        self.apply_font_size(self.font_size.value())
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -674,6 +675,15 @@ class VideoEncoder(QMainWindow):
     def init_tab3_ui(self):
         layout = QVBoxLayout(self.tab3)
 
+        appearance = QGroupBox("Appearance", self.tab3)
+        appearance_layout = QFormLayout(appearance)
+        self.font_size = QSpinBox(appearance)
+        self.font_size.setRange(9, 20)
+        self.font_size.setSuffix(" pt")
+        self.font_size.setKeyboardTracking(False)
+        appearance_layout.addRow("Font size", self.font_size)
+        layout.addWidget(appearance)
+
         # Create a group box for managing commands
         command_group = QGroupBox("Manage Commands", self.tab3)
         command_layout = QVBoxLayout(command_group)
@@ -708,8 +718,8 @@ class VideoEncoder(QMainWindow):
 
         # Read previous settings using QSettings
         self.settings = QSettings("MyCompany", "VideoEncoder")
-        #self.settings.clear()
-        #self.settings.sync()
+        self.font_size.setValue(self.settings.value("font_size", 12, type=int))
+        self.font_size.valueChanged.connect(self.apply_font_size)
 
         previous_format = self.settings.value("format", "mp4")
         previous_simultaneous_encodes = self.settings.value("simultaneous_encodes", "1")
@@ -726,6 +736,14 @@ class VideoEncoder(QMainWindow):
   
 
         self.load_commands()
+
+    def apply_font_size(self, size):
+        QApplication.instance().setFont(QFont("Segoe UI", size))
+        self.setStyleSheet(DARK_STYLE + f"QLabel#title {{ font-size: {size * 2}pt; }}")
+        row_height = max(32, self.table_widget.fontMetrics().height() + 12)
+        self.table_widget.verticalHeader().setDefaultSectionSize(row_height)
+        self.table_widget.setColumnWidth(5, max(118, self.table_widget.fontMetrics().horizontalAdvance("Progress") + 34))
+        self.settings.setValue("font_size", size)
 
     def import_commands(self):
         file_name, _ = QFileDialog.getOpenFileName(self, "Import Commands", "", "JSON Files (*.json)")
@@ -1301,7 +1319,6 @@ class VideoEncoder(QMainWindow):
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
-    app.setFont(QFont("Segoe UI", 10))
     window = VideoEncoder()
     window.show()
     sys.exit(app.exec_())
